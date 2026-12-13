@@ -15,6 +15,7 @@ public partial class FloatingBarWindow : Window
     private readonly SettingsService _settingsService;
     private readonly DispatcherTimer _countdownTimer;
     private QuotaSnapshot? _latestSnapshot;
+    private DateTimeOffset _lastResetRefreshUtc = DateTimeOffset.MinValue;
 
     public event EventHandler? RefreshRequested;
     public event EventHandler? DetailsRequested;
@@ -35,10 +36,26 @@ public partial class FloatingBarWindow : Window
     {
         if (_latestSnapshot is null) return;
         var now = DateTimeOffset.UtcNow;
+        var needsResetRefresh = false;
+
         if (_latestSnapshot.FiveHourBucket is { } fh)
+        {
             FiveHourResetText.Text = $"Resets in {fh.FormatCountdown(now)}";
+            if (fh.ResetTimeUtc is { } rt && rt <= now)
+                needsResetRefresh = true;
+        }
         if (_latestSnapshot.WeeklyBucket is { } wk)
+        {
             WeeklyResetText.Text = $"Resets in {wk.FormatCountdown(now)}";
+            if (wk.ResetTimeUtc is { } rt && rt <= now)
+                needsResetRefresh = true;
+        }
+
+        if (needsResetRefresh && (now - _lastResetRefreshUtc) >= TimeSpan.FromSeconds(10))
+        {
+            _lastResetRefreshUtc = now;
+            RefreshRequested?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public void ApplySettings(AppSettings settings)
