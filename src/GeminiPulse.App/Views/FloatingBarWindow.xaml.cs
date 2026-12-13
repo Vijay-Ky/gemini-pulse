@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using GeminiPulse.Core.Models;
 using GeminiPulse.Core.Services;
 using Brush = System.Windows.Media.Brush;
@@ -92,6 +93,40 @@ public partial class FloatingBarWindow : Window
         CompactStatusText.Text = snapshot.ConnectionState == ConnectionState.Connected && !snapshot.IsStale
             ? "LIVE"
             : statusLabel.ToUpperInvariant();
+
+        // Profile picture & email
+        if (!string.IsNullOrWhiteSpace(snapshot.UserEmail))
+        {
+            UserEmailText.Text = snapshot.UserEmail;
+            UserEmailText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            UserEmailText.Visibility = Visibility.Collapsed;
+        }
+
+        if (!string.IsNullOrWhiteSpace(snapshot.ProfilePictureUrl) &&
+            Uri.TryCreate(snapshot.ProfilePictureUrl, UriKind.Absolute, out var avatarUri))
+        {
+            try
+            {
+                var bmp = new BitmapImage(avatarUri);
+                ExpandedAvatarBrush.ImageSource = bmp;
+                CompactAvatarBrush.ImageSource = bmp;
+                ExpandedAvatarEllipse.Visibility = Visibility.Visible;
+                CompactAvatarEllipse.Visibility = Visibility.Visible;
+            }
+            catch
+            {
+                ExpandedAvatarEllipse.Visibility = Visibility.Collapsed;
+                CompactAvatarEllipse.Visibility = Visibility.Collapsed;
+            }
+        }
+        else
+        {
+            ExpandedAvatarEllipse.Visibility = Visibility.Collapsed;
+            CompactAvatarEllipse.Visibility = Visibility.Collapsed;
+        }
 
         // 5-Hour
         if (snapshot.FiveHourBucket is { } fh)

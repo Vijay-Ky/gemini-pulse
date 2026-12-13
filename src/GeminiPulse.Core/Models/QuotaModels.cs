@@ -45,6 +45,8 @@ public sealed class QuotaSnapshot
     public ConnectionState ConnectionState { get; init; }
     public string? ErrorMessage { get; init; }
     public string? PlanName { get; init; }
+    public string? UserEmail { get; init; }
+    public string? ProfilePictureUrl { get; init; }
     public DateTimeOffset RetrievedAtUtc { get; init; } = DateTimeOffset.UtcNow;
     public bool IsStale { get; init; }
     public bool IsDemo { get; init; }

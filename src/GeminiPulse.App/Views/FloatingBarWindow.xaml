@@ -60,20 +60,34 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!-- LEFT: Brand & Connection -->
+                <!-- LEFT: Brand, Profile & Connection -->
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="✦" FontSize="15" Foreground="{DynamicResource AccentPurpleBrush}"
-                                   VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <TextBlock Text="GEMINI" FontSize="13" FontWeight="Bold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                        <Ellipse x:Name="ExpandedAvatarEllipse" Width="26" Height="26" Margin="0,0,8,0"
+                                 Visibility="Collapsed" VerticalAlignment="Center"
+                                 Stroke="{DynamicResource BorderSubtleBrush}" StrokeThickness="1">
+                            <Ellipse.Fill>
+                                <ImageBrush x:Name="ExpandedAvatarBrush" Stretch="UniformToFill" />
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="✦" FontSize="14" Foreground="{DynamicResource AccentPurpleBrush}"
+                                           VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock Text="GEMINI" FontSize="13" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0" VerticalAlignment="Center">
+                                <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource AccentGreenBrush}"
+                                         VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock x:Name="StatusText" Text="Connected" FontSize="10"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0" VerticalAlignment="Center">
-                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource AccentGreenBrush}"
-                                 VerticalAlignment="Center" Margin="0,0,5,0" />
-                        <TextBlock x:Name="StatusText" Text="Connected" FontSize="10"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <TextBlock x:Name="UserEmailText" Text="" FontSize="9.5"
+                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"
+                               MaxWidth="150" TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
                 </StackPanel>
 
                 <!-- CARD 1: 5-HOUR LIMIT -->
@@ -142,6 +156,13 @@
 
             <!-- COMPACT MODE -->
             <StackPanel x:Name="CompactPanel" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+                <Ellipse x:Name="CompactAvatarEllipse" Width="18" Height="18" Margin="0,0,6,0"
+                         Visibility="Collapsed" VerticalAlignment="Center"
+                         Stroke="{DynamicResource BorderSubtleBrush}" StrokeThickness="1">
+                    <Ellipse.Fill>
+                        <ImageBrush x:Name="CompactAvatarBrush" Stretch="UniformToFill" />
+                    </Ellipse.Fill>
+                </Ellipse>
                 <TextBlock Text="✦" FontSize="12" Foreground="{DynamicResource AccentPurpleBrush}"
                            VerticalAlignment="Center" Margin="0,0,6,0" />
                 <TextBlock Text="GEMINI" FontSize="12" FontWeight="Bold"

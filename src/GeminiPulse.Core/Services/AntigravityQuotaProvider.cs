@@ -99,7 +99,8 @@ public sealed class AntigravityQuotaProvider : IQuotaProvider, IDisposable
             }
 
             var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            return ParseQuotaSummaryJson(json, planName: "Google AI Pro");
+            var (planName, email, avatarUrl) = await TryGetUserProfileAsync(baseUrl, ep.CsrfToken, cancellationToken).ConfigureAwait(false);
+            return ParseQuotaSummaryJson(json, planName ?? "Google AI Pro", email, avatarUrl);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -125,7 +126,45 @@ public sealed class AntigravityQuotaProvider : IQuotaProvider, IDisposable
         }
     }
 
-    public static QuotaSnapshot ParseQuotaSummaryJson(string json, string? planName = null)
+    private async Task<(string? PlanName, string? Email, string? AvatarUrl)> TryGetUserProfileAsync(
+        string baseUrl, string csrfToken, CancellationToken ct)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"{baseUrl}/exa.language_server_pb.LanguageServerService/GetUserStatus");
+            req.Headers.Add("x-codeium-csrf-token", csrfToken);
+            req.Headers.Add("Connect-Protocol-Version", "1");
+            req.Content = new StringContent("{}", Encoding.UTF8, "application/json");
+
+            using var resp = await _httpClient.SendAsync(req, ct).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return (null, null, null);
+
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("userStatus", out var us))
+                return (null, null, null);
+
+            var email = us.TryGetProperty("email", out var em) ? em.GetString() : null;
+            var avatar = us.TryGetProperty("profilePictureUrl", out var pic) ? pic.GetString() : null;
+            string? plan = null;
+            if (us.TryGetProperty("userTier", out var tier) && tier.TryGetProperty("name", out var tn))
+                plan = tn.GetString();
+
+            return (plan, email, avatar);
+        }
+        catch
+        {
+            return (null, null, null);
+        }
+    }
+
+    public static QuotaSnapshot ParseQuotaSummaryJson(
+        string json,
+        string? planName = null,
+        string? userEmail = null,
+        string? profilePictureUrl = null)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -215,6 +254,8 @@ public sealed class AntigravityQuotaProvider : IQuotaProvider, IDisposable
         {
             ConnectionState = ConnectionState.Connected,
             PlanName = planName,
+            UserEmail = userEmail,
+            ProfilePictureUrl = profilePictureUrl,
             RetrievedAtUtc = DateTimeOffset.UtcNow,
             FiveHourBucket = fiveHour,
             WeeklyBucket = weekly,
