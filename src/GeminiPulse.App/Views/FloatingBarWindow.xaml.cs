@@ -105,22 +105,13 @@ public partial class FloatingBarWindow : Window
             UserEmailText.Visibility = Visibility.Collapsed;
         }
 
-        if (!string.IsNullOrWhiteSpace(snapshot.ProfilePictureUrl) &&
-            Uri.TryCreate(snapshot.ProfilePictureUrl, UriKind.Absolute, out var avatarUri))
+        var bmp = LoadAvatarImage(snapshot.ProfilePictureUrl);
+        if (bmp is not null)
         {
-            try
-            {
-                var bmp = new BitmapImage(avatarUri);
-                ExpandedAvatarBrush.ImageSource = bmp;
-                CompactAvatarBrush.ImageSource = bmp;
-                ExpandedAvatarEllipse.Visibility = Visibility.Visible;
-                CompactAvatarEllipse.Visibility = Visibility.Visible;
-            }
-            catch
-            {
-                ExpandedAvatarEllipse.Visibility = Visibility.Collapsed;
-                CompactAvatarEllipse.Visibility = Visibility.Collapsed;
-            }
+            ExpandedAvatarBrush.ImageSource = bmp;
+            CompactAvatarBrush.ImageSource = bmp;
+            ExpandedAvatarEllipse.Visibility = Visibility.Visible;
+            CompactAvatarEllipse.Visibility = Visibility.Visible;
         }
         else
         {
@@ -182,6 +173,36 @@ public partial class FloatingBarWindow : Window
         LastUpdatedText.Text = snapshot.IsStale
             ? $"STALE · {localTime:HH:mm:ss}"
             : $"Updated {localTime:HH:mm:ss}";
+    }
+
+    private static BitmapImage? LoadAvatarImage(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        try
+        {
+            if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            {
+                var commaIdx = url.IndexOf(',');
+                if (commaIdx < 0) return null;
+                var bytes = Convert.FromBase64String(url[(commaIdx + 1)..]);
+                using var ms = new System.IO.MemoryStream(bytes);
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.StreamSource = ms;
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                return new BitmapImage(uri);
+        }
+        catch
+        {
+            // Ignore invalid image data
+        }
+        return null;
     }
 
     private Brush GetLevelBrush(StatusColorLevel level) => level switch
