@@ -1,0 +1,24 @@
+name: .NET Build & Verify
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build GeminiPulse.App (Release)
+        run: dotnet build src/GeminiPulse.App/GeminiPulse.App.csproj -c Release
+      - name: Run Unit Tests
+        run: dotnet test tests/GeminiPulse.Tests/GeminiPulse.Tests.csproj -c Release
