@@ -69,11 +69,44 @@ public partial class DetailsWindow : Window
             var today = _historyService.GetEntriesSince(DateTimeOffset.UtcNow.Date);
             var week = _historyService.GetEntriesSince(DateTimeOffset.UtcNow.AddDays(-7));
             HistorySummaryText.Text = $"Recorded samples — Today: {today.Count} | Last 7 days: {week.Count}";
+            DrawTrendSparkline(today);
         }
         catch
         {
             HistorySummaryText.Text = "History unavailable.";
         }
+    }
+
+    private void DrawTrendSparkline(List<UsageHistoryEntry> entries)
+    {
+        TrendCanvas.Children.Clear();
+        if (entries.Count < 2) return;
+
+        var width = TrendCanvas.ActualWidth > 20 ? TrendCanvas.ActualWidth : 660.0;
+        var height = 60.0;
+
+        var fhLine = new System.Windows.Shapes.Polyline
+        {
+            Stroke = (System.Windows.Media.Brush)FindResource("AccentGreenBrush"),
+            StrokeThickness = 2
+        };
+        var wkLine = new System.Windows.Shapes.Polyline
+        {
+            Stroke = (System.Windows.Media.Brush)FindResource("AccentBlueBrush"),
+            StrokeThickness = 2
+        };
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            double x = (double)i / (entries.Count - 1) * width;
+            if (entries[i].FiveHourRemainingPct is { } fh)
+                fhLine.Points.Add(new System.Windows.Point(x, height - (fh / 100.0 * height)));
+            if (entries[i].WeeklyRemainingPct is { } wk)
+                wkLine.Points.Add(new System.Windows.Point(x, height - (wk / 100.0 * height)));
+        }
+
+        TrendCanvas.Children.Add(wkLine);
+        TrendCanvas.Children.Add(fhLine);
     }
 
     private void RefreshBtn_Click(object sender, RoutedEventArgs e) =>

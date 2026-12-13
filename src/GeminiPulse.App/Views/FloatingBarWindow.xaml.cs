@@ -82,8 +82,26 @@ public partial class FloatingBarWindow : Window
             case BarPosition.Custom when settings.CustomLeft.HasValue && settings.CustomTop.HasValue:
                 Left = settings.CustomLeft.Value;
                 Top = settings.CustomTop.Value;
+                ClampAndSnapToScreen();
                 break;
         }
+    }
+
+    private void ClampAndSnapToScreen()
+    {
+        var vLeft = SystemParameters.VirtualScreenLeft;
+        var vTop = SystemParameters.VirtualScreenTop;
+        var vRight = vLeft + SystemParameters.VirtualScreenWidth;
+        var vBottom = vTop + SystemParameters.VirtualScreenHeight;
+
+        Left = Math.Clamp(Left, vLeft, Math.Max(vLeft, vRight - ActualWidth));
+        Top = Math.Clamp(Top, vTop, Math.Max(vTop, vBottom - ActualHeight));
+
+        var wa = SystemParameters.WorkArea;
+        if (Math.Abs(Left - wa.Left) < 14) Left = wa.Left + 8;
+        if (Math.Abs((Left + ActualWidth) - wa.Right) < 14) Left = wa.Right - ActualWidth - 8;
+        if (Math.Abs(Top - wa.Top) < 14) Top = wa.Top + 8;
+        if (Math.Abs((Top + ActualHeight) - wa.Bottom) < 14) Top = wa.Bottom - ActualHeight - 8;
     }
 
     public void UpdateSnapshot(QuotaSnapshot snapshot)
@@ -150,6 +168,9 @@ public partial class FloatingBarWindow : Window
 
             Compact5HText.Text = $"5H {rem:F0}%";
             Compact5HText.Foreground = brush;
+            FiveHourCard.ToolTip = fh.ResetTimeUtc is not null
+                ? $"Resets at {fh.ResetTimeUtc.Value.ToLocalTime():MMM dd, HH:mm}\n{fh.Description}"
+                : fh.Description;
         }
         else
         {
@@ -175,6 +196,9 @@ public partial class FloatingBarWindow : Window
 
             CompactWeeklyText.Text = $"WEEK {rem:F0}%";
             CompactWeeklyText.Foreground = brush;
+            WeeklyCard.ToolTip = wk.ResetTimeUtc is not null
+                ? $"Resets at {wk.ResetTimeUtc.Value.ToLocalTime():MMM dd, HH:mm}\n{wk.Description}"
+                : wk.Description;
         }
         else
         {
@@ -247,6 +271,7 @@ public partial class FloatingBarWindow : Window
         if (e.ButtonState == MouseButtonState.Pressed)
         {
             DragMove();
+            ClampAndSnapToScreen();
             _settingsService.Current.Position = BarPosition.Custom;
             _settingsService.Current.CustomLeft = Left;
             _settingsService.Current.CustomTop = Top;

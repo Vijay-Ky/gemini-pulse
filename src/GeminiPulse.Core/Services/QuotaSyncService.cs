@@ -79,6 +79,7 @@ public sealed class QuotaSyncService : IDisposable
         }
         catch (Exception ex)
         {
+            DiagnosticLog.Error("Quota refresh failed", ex);
             snapshot = new QuotaSnapshot
             {
                 ConnectionState = ConnectionState.SyncError,

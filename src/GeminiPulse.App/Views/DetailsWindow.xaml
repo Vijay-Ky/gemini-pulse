@@ -142,8 +142,11 @@
                        Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
             <Border Background="{DynamicResource BgCardBrush}" CornerRadius="10" Padding="12"
                     BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1">
-                <TextBlock x:Name="HistorySummaryText" Text="No history recorded yet." FontSize="12"
-                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                <StackPanel>
+                    <TextBlock x:Name="HistorySummaryText" Text="No history recorded yet." FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <Canvas x:Name="TrendCanvas" Height="64" ClipToBounds="True" />
+                </StackPanel>
             </Border>
         </StackPanel>
     </ScrollViewer>
