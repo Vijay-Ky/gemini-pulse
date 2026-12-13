@@ -3,7 +3,7 @@
 ; and bundles the .NET 10 Desktop Runtime so users can install with one click.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.0"
+  #define MyAppVersion "1.1.1"
 #endif
 
 #ifndef PublishDir

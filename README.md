@@ -9,7 +9,7 @@ A lightweight, native desktop status bar that continuously monitors your live Go
 ## Windows (Native WPF App)
 
 ### Quick Start (Windows Installer — Recommended)
-1. Go to the **[Latest Release](https://github.com/Vijay-Ky/gemini-pulse/releases/latest)** page and download `GeminiPulse-Setup-1.1.0.exe`.
+1. Go to the **[Latest Release](https://github.com/Vijay-Ky/gemini-pulse/releases/latest)** page and download `GeminiPulse-Setup-1.1.1.exe`.
 2. Run the installer — no .NET runtime or administrator privileges required. It creates Start Menu & Desktop shortcuts and optionally launches on Windows startup.
 3. Ensure **Google Antigravity IDE** is running and signed in.
 

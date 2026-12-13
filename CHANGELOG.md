@@ -2,6 +2,11 @@
 
 All notable changes to **Gemini Pulse** are documented in this file.
 
+## [1.1.1] - 2026-12-13
+### Added
+- Self-contained Windows installer (`GeminiPulse-Setup-1.1.1.exe`) built with Inno Setup 6 — no .NET runtime or administrator privileges required.
+- Automated GitHub Actions release workflow for building and publishing the Windows installer on version tags.
+
 ## [1.1.0] - 2026-12-13
 ### Added
 - Logged-in Google Antigravity account profile picture (Compact & Expanded modes) and email (Expanded mode) via `GetUserStatus`.
