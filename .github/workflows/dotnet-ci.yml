@@ -18,7 +18,15 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Restore Dependencies
+        run: dotnet restore src/GeminiPulse.App/GeminiPulse.App.csproj
       - name: Build GeminiPulse.App (Release)
-        run: dotnet build src/GeminiPulse.App/GeminiPulse.App.csproj -c Release
+        run: dotnet build src/GeminiPulse.App/GeminiPulse.App.csproj -c Release --no-restore
       - name: Run Unit Tests
-        run: dotnet test tests/GeminiPulse.Tests/GeminiPulse.Tests.csproj -c Release
+        run: dotnet test tests/GeminiPulse.Tests/GeminiPulse.Tests.csproj -c Release --logger "trx;LogFileName=test-results.trx"
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/test-results.trx'

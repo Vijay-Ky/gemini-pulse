@@ -79,9 +79,9 @@ public partial class FloatingBarWindow : Window
                 Left = workArea.Left + (workArea.Width - ActualWidth) / 2.0;
                 Top = workArea.Bottom - ActualHeight - 8;
                 break;
-            case BarPosition.Custom when !double.IsNaN(settings.CustomLeft) && !double.IsNaN(settings.CustomTop):
-                Left = settings.CustomLeft;
-                Top = settings.CustomTop;
+            case BarPosition.Custom when settings.CustomLeft.HasValue && settings.CustomTop.HasValue:
+                Left = settings.CustomLeft.Value;
+                Top = settings.CustomTop.Value;
                 break;
         }
     }

@@ -13,8 +13,8 @@ public sealed class AppSettings
     public ThemeMode Theme { get; set; } = ThemeMode.Dark;
     public double Opacity { get; set; } = 0.94;
     public BarPosition Position { get; set; } = BarPosition.TopCenter;
-    public double CustomLeft { get; set; } = double.NaN;
-    public double CustomTop { get; set; } = double.NaN;
+    public double? CustomLeft { get; set; }
+    public double? CustomTop { get; set; }
     public bool CompactMode { get; set; } = false;
     public bool ShowConsumedPercentage { get; set; } = true;
     public double WidgetScale { get; set; } = 1.0;
