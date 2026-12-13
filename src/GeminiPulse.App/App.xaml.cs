@@ -16,6 +16,8 @@ public partial class App : Application
     private HistoryService? _historyService;
     private AntigravityQuotaProvider? _liveProvider;
     private QuotaSyncService? _syncService;
+    private UpdateService? _updateService;
+    private int _isApplyingUpdate;
     private FloatingBarWindow? _barWindow;
     private DetailsWindow? _detailsWindow;
     private NotifyIcon? _trayIcon;
@@ -40,6 +42,8 @@ public partial class App : Application
 
         _syncService = new QuotaSyncService(
             _liveProvider, demoProvider, _settingsService, _historyService, notifService);
+        _updateService = new UpdateService();
+        _updateService.UpdateFound += (_, update) => _ = ApplyUpdateAsync(update, interactive: false);
 
         ApplyTheme(_settingsService.Current.Theme);
 
@@ -74,6 +78,7 @@ public partial class App : Application
                 ApplyTheme(s.Theme);
                 StartupHelper.SetStartupEnabled(s.LaunchOnStartup);
                 _barWindow?.ApplySettings(s);
+                ConfigureAutoUpdate(s);
             });
         };
 
@@ -86,6 +91,7 @@ public partial class App : Application
         _hotkeyHelper.Register(_barWindow, ToggleBarVisibility);
 
         _syncService.Start();
+        ConfigureAutoUpdate(_settingsService.Current);
     }
 
     private void SetupTrayIcon()
@@ -96,6 +102,7 @@ public partial class App : Application
         {
             if (_syncService is not null) await _syncService.RefreshAsync();
         });
+        menu.Items.Add("Check for Updates", null, async (_, _) => await CheckForUpdatesInteractiveAsync());
         menu.Items.Add("Settings", null, (_, _) => ShowSettings());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApp());
@@ -149,9 +156,99 @@ public partial class App : Application
     private void ShowSettings()
     {
         if (_settingsService is null || _historyService is null) return;
-        var win = new SettingsWindow(_settingsService, _historyService);
+        var win = new SettingsWindow(
+            _settingsService,
+            _historyService,
+            _updateService,
+            update => ApplyUpdateAsync(update, interactive: true));
         if (win.ShowDialog() == true && _syncService is not null)
             _ = _syncService.RefreshAsync();
+    }
+
+    private void ConfigureAutoUpdate(AppSettings settings)
+    {
+        if (_updateService is null) return;
+
+        if (settings.AutoUpdateEnabled)
+        {
+            var interval = TimeSpan.FromHours(Math.Clamp(settings.UpdateCheckIntervalHours, 1, 168));
+            _updateService.StartPeriodicChecks(TimeSpan.FromSeconds(15), interval);
+        }
+        else
+        {
+            _updateService.StopPeriodicChecks();
+        }
+    }
+
+    private async Task CheckForUpdatesInteractiveAsync()
+    {
+        if (_updateService is null) return;
+
+        var result = await _updateService.CheckForUpdateAsync();
+        if (result.UpdateAvailable)
+        {
+            var answer = System.Windows.MessageBox.Show(
+                $"Gemini Pulse v{result.LatestVersion?.ToString(3)} is available (current: v{result.CurrentVersion.ToString(3)}).\n\nDownload and install the update now?",
+                "Gemini Pulse Update",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+
+            if (answer == MessageBoxResult.Yes)
+                await ApplyUpdateAsync(result, interactive: true);
+        }
+        else if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
+        {
+            Dispatcher.Invoke(() =>
+                _trayIcon?.ShowBalloonTip(4000, "Gemini Pulse", $"Update check failed: {result.ErrorMessage}", ToolTipIcon.Warning));
+        }
+        else
+        {
+            Dispatcher.Invoke(() =>
+                _trayIcon?.ShowBalloonTip(3000, "Gemini Pulse", $"You're up to date (v{result.CurrentVersion.ToString(3)}).", ToolTipIcon.Info));
+        }
+    }
+
+    private async Task ApplyUpdateAsync(UpdateCheckResult update, bool interactive)
+    {
+        if (_updateService is null || !update.UpdateAvailable)
+            return;
+
+        if (Interlocked.CompareExchange(ref _isApplyingUpdate, 1, 0) != 0)
+            return;
+
+        try
+        {
+            var versionLabel = update.LatestVersion?.ToString(3) ?? update.TagName ?? "latest";
+            Dispatcher.Invoke(() =>
+                _trayIcon?.ShowBalloonTip(4000, "Updating Gemini Pulse", $"Downloading v{versionLabel} in the background...", ToolTipIcon.Info));
+
+            var installerPath = await _updateService.DownloadInstallerAsync(update);
+
+            Dispatcher.Invoke(() =>
+                _trayIcon?.ShowBalloonTip(3000, "Installing Update", $"Applying Gemini Pulse v{versionLabel} and restarting...", ToolTipIcon.Info));
+
+            if (UpdateService.LaunchSilentInstaller(installerPath))
+            {
+                Dispatcher.Invoke(ExitApp);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (interactive)
+            {
+                Dispatcher.Invoke(() =>
+                    System.Windows.MessageBox.Show(
+                        $"Failed to install update: {ex.Message}",
+                        "Gemini Pulse Update",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning));
+            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _isApplyingUpdate, 0);
+        }
     }
 
     private void ApplyTheme(GeminiPulse.Core.Models.ThemeMode theme)
@@ -164,6 +261,7 @@ public partial class App : Application
 
     private void ExitApp()
     {
+        _updateService?.Dispose();
         _hotkeyHelper?.Dispose();
         _syncService?.Dispose();
         _liveProvider?.Dispose();

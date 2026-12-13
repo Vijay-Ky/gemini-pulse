@@ -2,6 +2,11 @@ name: Build Windows Installer & Release
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'installer/**'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -19,20 +24,15 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
-      - name: Install Inno Setup 6
-        shell: pwsh
-        run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
-            choco install innosetup -y --no-progress
-          }
-
-      - name: Determine Version
+      - name: Determine Version and Release State
         id: ver
         shell: pwsh
         run: |
@@ -44,7 +44,19 @@ jobs:
             [xml]$csproj = Get-Content src/GeminiPulse.App/GeminiPulse.App.csproj
             $v = ($csproj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
           }
+          $tag = "v$v"
+          $existingTag = git tag -l $tag
+          $shouldRelease = ("${{ github.ref_type }}" -eq "tag") -or ([string]::IsNullOrWhiteSpace($existingTag))
           echo "version=$v" >> $env:GITHUB_OUTPUT
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "should_release=$($shouldRelease.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
 
       - name: Build Windows Installer
         shell: pwsh
@@ -57,8 +69,9 @@ jobs:
           path: dist/GeminiPulse-Setup-*.exe
 
       - name: Publish to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.ver.outputs.tag }}
           files: dist/GeminiPulse-Setup-*.exe
           generate_release_notes: true

@@ -2,6 +2,13 @@
 
 All notable changes to **Gemini Pulse** are documented in this file.
 
+## [1.2.0] - 2026-12-13
+### Added
+- Built-in **Auto-Update** (`UpdateService`) that checks GitHub Releases on startup and every 4 hours, downloads new `GeminiPulse-Setup-*.exe` releases in the background, silently installs them, and automatically relaunches the updated app.
+- Manual **Check for Updates** action in the system tray menu and **Settings → About**, plus an **Automatically check and install updates** toggle in **Settings → General**.
+- Inno Setup `/LAUNCH` flag support for seamless post-update relaunching.
+- Automated GitHub Actions release publishing when versioned changes are pushed to `main` or tagged.
+
 ## [1.1.1] - 2026-12-13
 ### Added
 - Self-contained Windows installer (`GeminiPulse-Setup-1.1.1.exe`) built with Inno Setup 6 — no .NET runtime or administrator privileges required.

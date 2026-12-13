@@ -11,12 +11,21 @@ public partial class SettingsWindow : Window
 {
     private readonly SettingsService _settingsService;
     private readonly HistoryService _historyService;
+    private readonly UpdateService? _updateService;
+    private readonly Func<UpdateCheckResult, Task>? _applyUpdateAsync;
 
-    public SettingsWindow(SettingsService settingsService, HistoryService historyService)
+    public SettingsWindow(
+        SettingsService settingsService,
+        HistoryService historyService,
+        UpdateService? updateService = null,
+        Func<UpdateCheckResult, Task>? applyUpdateAsync = null)
     {
         InitializeComponent();
         _settingsService = settingsService;
         _historyService = historyService;
+        _updateService = updateService;
+        _applyUpdateAsync = applyUpdateAsync;
+        TxtVersion.Text = $"GEMINI PULSE v{UpdateService.GetEntryAssemblyVersion().ToString(3)}";
         LoadFromSettings(_settingsService.Current);
     }
 
@@ -27,6 +36,7 @@ public partial class SettingsWindow : Window
         ChkAlwaysOnTop.IsChecked = s.AlwaysOnTop;
         ChkCloseToTray.IsChecked = s.CloseToTray;
         ChkAutoSync.IsChecked = s.AutoSyncEnabled;
+        ChkAutoUpdate.IsChecked = s.AutoUpdateEnabled;
 
         CmbTheme.SelectedIndex = (int)s.Theme;
         CmbPosition.SelectedIndex = (int)s.Position;
@@ -59,6 +69,7 @@ public partial class SettingsWindow : Window
         s.AlwaysOnTop = ChkAlwaysOnTop.IsChecked == true;
         s.CloseToTray = ChkCloseToTray.IsChecked == true;
         s.AutoSyncEnabled = ChkAutoSync.IsChecked == true;
+        s.AutoUpdateEnabled = ChkAutoUpdate.IsChecked == true;
 
         s.Theme = (GeminiPulse.Core.Models.ThemeMode)Math.Max(0, CmbTheme.SelectedIndex);
         s.Position = (BarPosition)Math.Max(0, CmbPosition.SelectedIndex);
@@ -113,6 +124,50 @@ public partial class SettingsWindow : Window
     {
         _historyService.ClearHistory();
         MessageBox.Show("Local usage history cleared.", "Gemini Pulse", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateService is null)
+        {
+            UpdateStatusText.Text = "Update service is not available.";
+            return;
+        }
+
+        BtnCheckUpdates.IsEnabled = false;
+        UpdateStatusText.Text = "Checking GitHub releases for updates...";
+        try
+        {
+            var result = await _updateService.CheckForUpdateAsync();
+            if (result.UpdateAvailable)
+            {
+                var latest = result.LatestVersion?.ToString(3) ?? result.TagName ?? "latest";
+                UpdateStatusText.Text = $"Update available: v{latest}";
+                var answer = MessageBox.Show(
+                    $"Gemini Pulse v{latest} is available (current: v{result.CurrentVersion.ToString(3)}).\n\nDownload and install now?",
+                    "Gemini Pulse Update",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+
+                if (answer == MessageBoxResult.Yes && _applyUpdateAsync is not null)
+                {
+                    UpdateStatusText.Text = $"Downloading and installing v{latest}...";
+                    await _applyUpdateAsync(result);
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
+            {
+                UpdateStatusText.Text = $"Update check failed: {result.ErrorMessage}";
+            }
+            else
+            {
+                UpdateStatusText.Text = $"You are on the latest version (v{result.CurrentVersion.ToString(3)}).";
+            }
+        }
+        finally
+        {
+            BtnCheckUpdates.IsEnabled = true;
+        }
     }
 
     private void DiagBtn_Click(object sender, RoutedEventArgs e)

@@ -20,6 +20,7 @@
                     <CheckBox x:Name="ChkAlwaysOnTop" Content="Always on top" Margin="0,6" />
                     <CheckBox x:Name="ChkCloseToTray" Content="Close to system tray" Margin="0,6" />
                     <CheckBox x:Name="ChkAutoSync" Content="Automatic background synchronization" Margin="0,6" />
+                    <CheckBox x:Name="ChkAutoUpdate" Content="Automatically check and install updates" Margin="0,6" />
                 </StackPanel>
             </TabItem>
 
@@ -83,12 +84,17 @@
 
             <TabItem Header="About">
                 <StackPanel Margin="12">
-                    <TextBlock Text="GEMINI PULSE v1.0.0" FontSize="15" FontWeight="Bold" />
+                    <TextBlock x:Name="TxtVersion" Text="GEMINI PULSE" FontSize="15" FontWeight="Bold" />
                     <TextBlock Text="Your AI Quota. Always in Sight." FontSize="12"
                                Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,12" />
                     <CheckBox x:Name="ChkDemoMode" Content="Enable Demo Mode (sample data for UI testing)" Margin="0,6" />
-                    <Button Content="Run Connection Diagnostics" Padding="12,6" HorizontalAlignment="Left"
-                            Margin="0,10,0,6" Click="DiagBtn_Click" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+                        <Button x:Name="BtnCheckUpdates" Content="Check for Updates" Padding="12,6" Margin="0,0,10,0"
+                                Click="CheckUpdatesBtn_Click" />
+                        <Button Content="Run Connection Diagnostics" Padding="12,6" Click="DiagBtn_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="UpdateStatusText" Text="" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,4"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBlock x:Name="DiagText" Text="" FontSize="11" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
                 </StackPanel>

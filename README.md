@@ -9,8 +9,8 @@ A lightweight, native desktop status bar that continuously monitors your live Go
 ## Windows (Native WPF App)
 
 ### Quick Start (Windows Installer — Recommended)
-1. Go to the **[Latest Release](https://github.com/Vijay-Ky/gemini-pulse/releases/latest)** page and download `GeminiPulse-Setup-1.1.1.exe`.
-2. Run the installer — no .NET runtime or administrator privileges required. It creates Start Menu & Desktop shortcuts and optionally launches on Windows startup.
+1. Go to the **[Latest Release](https://github.com/Vijay-Ky/gemini-pulse/releases/latest)** page and download `GeminiPulse-Setup-1.2.0.exe`.
+2. Run the installer — no .NET runtime or administrator privileges required. It creates Start Menu & Desktop shortcuts, optionally launches on Windows startup, and **automatically updates** whenever new releases are published.
 3. Ensure **Google Antigravity IDE** is running and signed in.
 
 ### How to Use on Windows
@@ -20,7 +20,8 @@ A lightweight, native desktop status bar that continuously monitors your live Go
 - **Full Quota Details**: Click either quota card (or `◫`) to open the **Quota Overview**, **Model Breakdown**, and **Usage History**.
 - **System Tray & Hotkey**:
   - Press **`Ctrl + Shift + G`** anytime to show or hide the bar.
-  - Right-click the **Gemini Pulse** tray icon for *Show*, *Refresh Usage*, *Settings*, and *Exit*.
+  - Right-click the **Gemini Pulse** tray icon for *Show*, *Refresh Usage*, *Check for Updates*, *Settings*, and *Exit*.
+- **Auto-Updates**: Gemini Pulse checks GitHub Releases on startup and every 4 hours, downloading and silently installing new releases automatically (configurable in **Settings → General**, or trigger manually anytime via tray / **Settings → About**).
 - **Settings (`⚙`)**: Configure Windows startup launch, theme (Dark/Light/System), opacity, refresh interval, notification thresholds (30%, 15%, 5%, resets), and Demo Mode.
 
 ---

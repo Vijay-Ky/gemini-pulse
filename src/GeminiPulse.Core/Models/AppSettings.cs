@@ -8,6 +8,8 @@ public sealed class AppSettings
     public bool AlwaysOnTop { get; set; } = true;
     public bool CloseToTray { get; set; } = true;
     public bool AutoSyncEnabled { get; set; } = true;
+    public bool AutoUpdateEnabled { get; set; } = true;
+    public int UpdateCheckIntervalHours { get; set; } = 4;
 
     // Appearance
     public ThemeMode Theme { get; set; } = ThemeMode.Dark;
