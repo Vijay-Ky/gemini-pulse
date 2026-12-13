@@ -8,10 +8,10 @@ A lightweight, native desktop status bar that continuously monitors your live Go
 
 ## Windows (Native WPF App)
 
-### Quick Start (Download & Run)
-1. Go to the **[Releases](https://github.com/Vijay-Ky/gemini-pulse/releases/tag/v1.0.0)** page and download `GeminiPulse.exe`.
-2. Ensure **Google Antigravity IDE** is running and signed in.
-3. Double-click `GeminiPulse.exe` — no installation or terminal required.
+### Quick Start (Windows Installer — Recommended)
+1. Go to the **[Latest Release](https://github.com/Vijay-Ky/gemini-pulse/releases/latest)** page and download `GeminiPulse-Setup-1.1.0.exe`.
+2. Run the installer — no .NET runtime or administrator privileges required. It creates Start Menu & Desktop shortcuts and optionally launches on Windows startup.
+3. Ensure **Google Antigravity IDE** is running and signed in.
 
 ### How to Use on Windows
 - **Floating Status Bar**: Appears at the top-center of your screen showing `5-HOUR LIMIT` and `WEEKLY LIMIT` with remaining/consumed percentages and reset countdowns.
@@ -55,6 +55,14 @@ Requires [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 dotnet publish src/GeminiPulse.App/GeminiPulse.App.csproj -c Release -o publish
 ```
 Run `publish\GeminiPulse.exe`.
+
+### Build the Windows Installer (`.exe` Setup)
+Requires [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
+
+```powershell
+.\installer\build-installer.ps1
+```
+This produces a self-contained installer at `dist\GeminiPulse-Setup-<version>.exe` (no .NET runtime required on the target machine).
 
 ## Troubleshooting
 - **Antigravity not running**: Open Antigravity IDE and ensure you are signed in.
