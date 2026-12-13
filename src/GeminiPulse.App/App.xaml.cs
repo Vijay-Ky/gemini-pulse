@@ -253,10 +253,29 @@ public partial class App : Application
 
     private void ApplyTheme(GeminiPulse.Core.Models.ThemeMode theme)
     {
-        var isLight = theme == GeminiPulse.Core.Models.ThemeMode.Light;
+        var isLight = theme switch
+        {
+            GeminiPulse.Core.Models.ThemeMode.Light => true,
+            GeminiPulse.Core.Models.ThemeMode.System => IsWindowsLightTheme(),
+            _ => false
+        };
         var uri = new Uri(isLight ? "Themes/LightTheme.xaml" : "Themes/DarkTheme.xaml", UriKind.Relative);
         Resources.MergedDictionaries.Clear();
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = uri });
+    }
+
+    private static bool IsWindowsLightTheme()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("AppsUseLightTheme") is int val && val == 1;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void ExitApp()

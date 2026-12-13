@@ -30,6 +30,14 @@ public sealed class QuotaBucket
             return $"{(int)diff.Value.TotalHours:D2}h {diff.Value.Minutes:D2}m";
         return $"{diff.Value.Minutes:D2}m {diff.Value.Seconds:D2}s";
     }
+
+    public string GetPaceLabel(TimeSpan windowDuration, DateTimeOffset nowUtc)
+    {
+        var remTime = TimeUntilReset(nowUtc);
+        if (remTime is null || windowDuration <= TimeSpan.Zero) return "";
+        var expectedRemaining = Math.Clamp(remTime.Value.TotalSeconds / windowDuration.TotalSeconds, 0.0, 1.0);
+        return RemainingFraction >= expectedRemaining - 0.05 ? "On pace" : "High burn";
+    }
 }
 
 public sealed class QuotaGroup

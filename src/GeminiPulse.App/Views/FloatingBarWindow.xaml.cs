@@ -160,8 +160,9 @@ public partial class FloatingBarWindow : Window
             var used = fh.ConsumedPercentage;
             var brush = GetLevelBrush(QuotaSnapshot.GetColorLevel(rem, settings));
 
+            var fhPace = fh.GetPaceLabel(TimeSpan.FromHours(5), now);
             FiveHourRemainingText.Text = $"{rem:F0}% Remaining";
-            FiveHourUsedText.Text = $" · {used:F0}% Used";
+            FiveHourUsedText.Text = string.IsNullOrEmpty(fhPace) ? $" · {used:F0}% Used" : $" · {used:F0}% Used · {fhPace}";
             FiveHourResetText.Text = $"Resets in {fh.FormatCountdown(now)}";
             AnimateBarWidth(FiveHourBar, Math.Max(4, 151.0 * (rem / 100.0)));
             FiveHourBar.Background = brush;
@@ -188,8 +189,9 @@ public partial class FloatingBarWindow : Window
             var used = wk.ConsumedPercentage;
             var brush = GetLevelBrush(QuotaSnapshot.GetColorLevel(rem, settings));
 
+            var wkPace = wk.GetPaceLabel(TimeSpan.FromDays(7), now);
             WeeklyRemainingText.Text = $"{rem:F0}% Remaining";
-            WeeklyUsedText.Text = $" · {used:F0}% Used";
+            WeeklyUsedText.Text = string.IsNullOrEmpty(wkPace) ? $" · {used:F0}% Used" : $" · {used:F0}% Used · {wkPace}";
             WeeklyResetText.Text = $"Resets in {wk.FormatCountdown(now)}";
             AnimateBarWidth(WeeklyBar, Math.Max(4, 151.0 * (rem / 100.0)));
             WeeklyBar.Background = brush;
