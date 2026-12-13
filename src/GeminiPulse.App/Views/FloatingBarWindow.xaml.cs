@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using GeminiPulse.Core.Models;
 using GeminiPulse.Core.Services;
 using Brush = System.Windows.Media.Brush;
@@ -11,6 +13,7 @@ namespace GeminiPulse.App.Views;
 public partial class FloatingBarWindow : Window
 {
     private readonly SettingsService _settingsService;
+    private readonly DispatcherTimer _countdownTimer;
     private QuotaSnapshot? _latestSnapshot;
 
     public event EventHandler? RefreshRequested;
@@ -22,7 +25,20 @@ public partial class FloatingBarWindow : Window
     {
         InitializeComponent();
         _settingsService = settingsService;
+        _countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _countdownTimer.Tick += (_, _) => UpdateCountdowns();
+        _countdownTimer.Start();
         Loaded += (_, _) => ApplySettings(_settingsService.Current);
+    }
+
+    private void UpdateCountdowns()
+    {
+        if (_latestSnapshot is null) return;
+        var now = DateTimeOffset.UtcNow;
+        if (_latestSnapshot.FiveHourBucket is { } fh)
+            FiveHourResetText.Text = $"Resets in {fh.FormatCountdown(now)}";
+        if (_latestSnapshot.WeeklyBucket is { } wk)
+            WeeklyResetText.Text = $"Resets in {wk.FormatCountdown(now)}";
     }
 
     public void ApplySettings(AppSettings settings)
@@ -129,7 +145,7 @@ public partial class FloatingBarWindow : Window
             FiveHourRemainingText.Text = $"{rem:F0}% Remaining";
             FiveHourUsedText.Text = $" · {used:F0}% Used";
             FiveHourResetText.Text = $"Resets in {fh.FormatCountdown(now)}";
-            FiveHourBar.Width = Math.Max(4, 151.0 * (rem / 100.0));
+            AnimateBarWidth(FiveHourBar, Math.Max(4, 151.0 * (rem / 100.0)));
             FiveHourBar.Background = brush;
 
             Compact5HText.Text = $"5H {rem:F0}%";
@@ -154,7 +170,7 @@ public partial class FloatingBarWindow : Window
             WeeklyRemainingText.Text = $"{rem:F0}% Remaining";
             WeeklyUsedText.Text = $" · {used:F0}% Used";
             WeeklyResetText.Text = $"Resets in {wk.FormatCountdown(now)}";
-            WeeklyBar.Width = Math.Max(4, 151.0 * (rem / 100.0));
+            AnimateBarWidth(WeeklyBar, Math.Max(4, 151.0 * (rem / 100.0)));
             WeeklyBar.Background = brush;
 
             CompactWeeklyText.Text = $"WEEK {rem:F0}%";
@@ -173,6 +189,15 @@ public partial class FloatingBarWindow : Window
         LastUpdatedText.Text = snapshot.IsStale
             ? $"STALE · {localTime:HH:mm:ss}"
             : $"Updated {localTime:HH:mm:ss}";
+    }
+
+    private static void AnimateBarWidth(FrameworkElement bar, double targetWidth)
+    {
+        var anim = new DoubleAnimation(targetWidth, TimeSpan.FromMilliseconds(350))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        bar.BeginAnimation(WidthProperty, anim);
     }
 
     private static BitmapImage? LoadAvatarImage(string? url)

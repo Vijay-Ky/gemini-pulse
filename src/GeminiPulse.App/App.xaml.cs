@@ -100,9 +100,14 @@ public partial class App : Application
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApp());
 
+        var iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+        var trayIcon = System.IO.File.Exists(iconPath)
+            ? new Icon(iconPath)
+            : SystemIcons.Application;
+
         _trayIcon = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = trayIcon,
             Text = "Gemini Pulse — Your AI Quota. Always in Sight.",
             Visible = true,
             ContextMenuStrip = menu

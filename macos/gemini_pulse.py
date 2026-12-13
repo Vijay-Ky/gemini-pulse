@@ -37,10 +37,10 @@ def discover_endpoint():
     return None
 
 
-def fetch_quota(ep: dict):
+def fetch_rpc(ep: dict, method: str):
     port = ep.get("httpsPort") or ep.get("httpPort")
     scheme = "https" if ep.get("httpsPort") else "http"
-    url = f"{scheme}://127.0.0.1:{port}/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
+    url = f"{scheme}://127.0.0.1:{port}/exa.language_server_pb.LanguageServerService/{method}"
     req = urllib.request.Request(
         url,
         data=b"{}",
@@ -59,10 +59,20 @@ def fetch_quota(ep: dict):
 def main():
     ep = discover_endpoint()
     if not ep:
-        print("GEMINI | Offline (Antigravity not running)")
+        print("GEMINI | Offline")
+        print("---")
+        print("Antigravity is not running")
         return
     try:
-        data = fetch_quota(ep)
+        data = fetch_rpc(ep, "RetrieveUserQuotaSummary")
+        email = plan = None
+        try:
+            us = fetch_rpc(ep, "GetUserStatus").get("userStatus", {})
+            email = us.get("email")
+            plan = us.get("userTier", {}).get("name")
+        except Exception:
+            pass
+
         groups = data.get("response", data).get("groups", [])
         fh_pct = wk_pct = None
         for g in groups:
@@ -76,6 +86,13 @@ def main():
         fh_str = f"{fh_pct:.0f}%" if fh_pct is not None else "--"
         wk_str = f"{wk_pct:.0f}%" if wk_pct is not None else "--"
         print(f"✦ GEMINI | 5H {fh_str} | WEEK {wk_str} | LIVE")
+        print("---")
+        if email:
+            print(f"Account: {email}")
+        if plan:
+            print(f"Plan: {plan}")
+        print(f"5-Hour Remaining: {fh_str}")
+        print(f"Weekly Remaining: {wk_str}")
     except Exception as exc:
         print(f"GEMINI | Sync Error ({exc})")
 
