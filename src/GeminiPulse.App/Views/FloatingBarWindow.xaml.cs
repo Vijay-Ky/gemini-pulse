@@ -188,16 +188,18 @@ public partial class FloatingBarWindow : Window
             Compact5HText.Text = $"5H {rem:F0}%";
             Compact5HText.Foreground = brush;
 
-            if (_prevFiveHourRem is { } prev && prev > rem && (prev - rem) >= 0.05)
+            if (_prevFiveHourRem is { } prev && prev > rem)
             {
                 var delta = prev - rem;
-                CompactBurnText.Text = $"↓{delta:F1}%";
-                CompactBurnText.Visibility = Visibility.Visible;
+                CompactBurnText.Text = delta >= 0.05 ? $"↓{delta:F1}%" : "Active";
+                CompactBurnText.Foreground = GetBrush("AccentAmberBrush");
             }
             else
             {
-                CompactBurnText.Visibility = Visibility.Collapsed;
+                CompactBurnText.Text = "Idle";
+                CompactBurnText.Foreground = GetBrush("TextMutedBrush");
             }
+            CompactBurnText.Visibility = Visibility.Visible;
             _prevFiveHourRem = rem;
             FiveHourCard.ToolTip = fh.ResetTimeUtc is not null
                 ? $"Resets at {fh.ResetTimeUtc.Value.ToLocalTime():MMM dd, HH:mm}\n{fh.Description}"
