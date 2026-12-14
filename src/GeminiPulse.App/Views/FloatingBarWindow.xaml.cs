@@ -332,4 +332,13 @@ public partial class FloatingBarWindow : Window
 
     private void HideBtn_Click(object sender, RoutedEventArgs e) =>
         HideRequested?.Invoke(this, EventArgs.Empty);
+
+    private void GroupSwitchBtn_Click(object sender, RoutedEventArgs e) =>
+        DetailsRequested?.Invoke(this, EventArgs.Empty);
+
+    private void Track_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_latestSnapshot is not null)
+            UpdateSnapshot(_latestSnapshot);
+    }
 }

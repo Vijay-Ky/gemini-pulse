@@ -135,37 +135,42 @@ public sealed class QuotaTests
     }
 
     [Fact]
-    public async Task QuotaSyncService_RetainsLastValidSnapshotAsStaleOnFailure()
+    public void DiagnosticLog_RedactsCsrfTokens()
+    {
+        var input = "Request failed with x-codeium-csrf-token: secret-abc-123 and csrf_token=xyz987";
+        var redacted = DiagnosticLog.RedactSensitive(input);
+
+        Assert.DoesNotContain("secret-abc-123", redacted);
+        Assert.DoesNotContain("xyz987", redacted);
+        Assert.Contains("[REDACTED]", redacted);
+    }
+
+    [Fact]
+    public async Task QuotaSyncService_FallsBackToLastValidSnapshotOnProviderError()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), "GeminiPulseSyncTests_" + Guid.NewGuid().ToString("N"));
         try
         {
-            var settings = new SettingsService(tempDir);
-            settings.Current.HistoryEnabled = false;
-            var history = new HistoryService(tempDir);
-            var notif = new NotificationService();
-            var live = new StubQuotaProvider();
-            var demo = new DemoQuotaProvider();
+            var settingsSvc = new SettingsService(tempDir);
+            settingsSvc.Current.DemoMode = false;
+            var historySvc = new HistoryService(tempDir);
+            var notifSvc = new NotificationService();
+            var stubProvider = new StubQuotaProvider();
 
-            using var sync = new QuotaSyncService(live, demo, settings, history, notif);
+            using var syncSvc = new QuotaSyncService(
+                stubProvider, new DemoQuotaProvider(), settingsSvc, historySvc, notifSvc);
 
-            live.NextSnapshot = new QuotaSnapshot
-            {
-                ConnectionState = ConnectionState.Connected,
-                FiveHourBucket = new QuotaBucket { RemainingFraction = 0.75 }
-            };
-            await sync.RefreshAsync();
-            Assert.False(sync.LatestSnapshot!.IsStale);
-            Assert.Equal(75.0, sync.LatestSnapshot.FiveHourBucket!.RemainingPercentage, 2);
+            // First call succeeds
+            var first = await syncSvc.RefreshAsync();
+            Assert.Equal(ConnectionState.Connected, first.ConnectionState);
+            Assert.Equal(82.0, first.FiveHourBucket!.RemainingPercentage, 2);
 
-            live.NextSnapshot = new QuotaSnapshot
-            {
-                ConnectionState = ConnectionState.AntigravityNotRunning,
-                ErrorMessage = "Antigravity closed"
-            };
-            await sync.RefreshAsync();
-            Assert.True(sync.LatestSnapshot!.IsStale);
-            Assert.Equal(75.0, sync.LatestSnapshot.FiveHourBucket!.RemainingPercentage, 2);
+            // Second call throws -> should preserve last valid snapshot data with SyncError state
+            stubProvider.ShouldThrow = true;
+            var second = await syncSvc.RefreshAsync();
+            Assert.Equal(ConnectionState.SyncError, second.ConnectionState);
+            Assert.NotNull(second.FiveHourBucket);
+            Assert.Equal(82.0, second.FiveHourBucket!.RemainingPercentage, 2);
         }
         finally
         {
@@ -176,7 +181,14 @@ public sealed class QuotaTests
 
     private sealed class StubQuotaProvider : IQuotaProvider
     {
-        public QuotaSnapshot NextSnapshot { get; set; } = new();
-        public Task<QuotaSnapshot> GetQuotaAsync(CancellationToken ct = default) => Task.FromResult(NextSnapshot);
+        public bool ShouldThrow { get; set; }
+
+        public Task<QuotaSnapshot> GetQuotaAsync(CancellationToken ct = default)
+        {
+            if (ShouldThrow)
+                throw new InvalidOperationException("Simulated network failure");
+
+            return Task.FromResult(AntigravityQuotaProvider.ParseQuotaSummaryJson(SampleLiveJson, "Google AI Pro"));
+        }
     }
 }
