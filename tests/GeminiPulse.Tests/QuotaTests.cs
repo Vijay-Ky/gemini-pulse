@@ -160,8 +160,8 @@ public sealed class QuotaTests
 
             live.NextSnapshot = new QuotaSnapshot
             {
-                ConnectionState = ConnectionState.Disconnected,
-                StatusMessage = "Antigravity closed"
+                ConnectionState = ConnectionState.AntigravityNotRunning,
+                ErrorMessage = "Antigravity closed"
             };
             await sync.RefreshAsync();
             Assert.True(sync.LatestSnapshot!.IsStale);
