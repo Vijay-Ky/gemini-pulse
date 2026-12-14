@@ -16,7 +16,7 @@ public partial class FloatingBarWindow : Window
     private readonly DispatcherTimer _countdownTimer;
     private QuotaSnapshot? _latestSnapshot;
     private DateTimeOffset _lastResetRefreshUtc = DateTimeOffset.MinValue;
-    private double? _prevFiveHourRem;
+    private double? _sessionStartFiveHourRem;
 
     public event EventHandler? RefreshRequested;
     public event EventHandler? DetailsRequested;
@@ -185,22 +185,16 @@ public partial class FloatingBarWindow : Window
             AnimateBarWidth(FiveHourBar, Math.Max(4, 151.0 * (rem / 100.0)));
             FiveHourBar.Background = brush;
 
-            Compact5HText.Text = $"5H {rem:F0}%";
-            Compact5HText.Foreground = brush;
+            _sessionStartFiveHourRem ??= rem;
+            if (rem > _sessionStartFiveHourRem.Value + 5.0)
+                _sessionStartFiveHourRem = rem; // Reset baseline after quota reset
 
-            if (_prevFiveHourRem is { } prev && prev > rem)
-            {
-                var delta = prev - rem;
-                CompactBurnText.Text = delta >= 0.05 ? $"↓{delta:F1}%" : "Active";
-                CompactBurnText.Foreground = GetBrush("AccentAmberBrush");
-            }
-            else
-            {
-                CompactBurnText.Text = "Idle";
-                CompactBurnText.Foreground = GetBrush("TextMutedBrush");
-            }
-            CompactBurnText.Visibility = Visibility.Visible;
-            _prevFiveHourRem = rem;
+            var sessionUsed = _sessionStartFiveHourRem.Value - rem;
+            Compact5HText.Text = sessionUsed >= 0.1
+                ? $"5H {rem:F0}% (-{sessionUsed:F1}%)"
+                : $"5H {rem:F0}%";
+            Compact5HText.Foreground = brush;
+            CompactBurnText.Visibility = Visibility.Collapsed;
             FiveHourCard.ToolTip = fh.ResetTimeUtc is not null
                 ? $"Resets at {fh.ResetTimeUtc.Value.ToLocalTime():MMM dd, HH:mm}\n{fh.Description}"
                 : fh.Description;
