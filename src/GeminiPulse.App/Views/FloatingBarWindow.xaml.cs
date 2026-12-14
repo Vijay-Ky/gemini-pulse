@@ -181,7 +181,7 @@ public partial class FloatingBarWindow : Window
             FiveHourRemainingText.Text = $"{rem:F0}% Remaining";
             FiveHourUsedText.Text = string.IsNullOrEmpty(fhPace) ? $" · {used:F0}% Used" : $" · {used:F0}% Used · {fhPace}";
             FiveHourResetText.Text = $"Resets in {fh.FormatCountdown(now)}";
-            AnimateBarWidth(FiveHourBar, Math.Max(4, 151.0 * (rem / 100.0)));
+            UpdateBarWidth(FiveHourBar, FiveHourTrack, rem);
             FiveHourBar.Background = brush;
 
             Compact5HText.Text = $"5H {rem:F0}%";
@@ -210,7 +210,7 @@ public partial class FloatingBarWindow : Window
             WeeklyRemainingText.Text = $"{rem:F0}% Remaining";
             WeeklyUsedText.Text = string.IsNullOrEmpty(wkPace) ? $" · {used:F0}% Used" : $" · {used:F0}% Used · {wkPace}";
             WeeklyResetText.Text = $"Resets in {wk.FormatCountdown(now)}";
-            AnimateBarWidth(WeeklyBar, Math.Max(4, 151.0 * (rem / 100.0)));
+            UpdateBarWidth(WeeklyBar, WeeklyTrack, rem);
             WeeklyBar.Background = brush;
 
             CompactWeeklyText.Text = $"WEEK {rem:F0}%";
@@ -232,6 +232,15 @@ public partial class FloatingBarWindow : Window
         LastUpdatedText.Text = snapshot.IsStale
             ? $"STALE · {localTime:HH:mm:ss}"
             : $"Updated {localTime:HH:mm:ss}";
+    }
+
+    private static void UpdateBarWidth(FrameworkElement bar, FrameworkElement track, double remainingPercent)
+    {
+        var trackWidth = track.ActualWidth > 0 ? track.ActualWidth : 151.0;
+        var targetWidth = remainingPercent <= 0
+            ? 0.0
+            : Math.Max(4.0, trackWidth * (Math.Clamp(remainingPercent, 0.0, 100.0) / 100.0));
+        AnimateBarWidth(bar, targetWidth);
     }
 
     private static void AnimateBarWidth(FrameworkElement bar, double targetWidth)

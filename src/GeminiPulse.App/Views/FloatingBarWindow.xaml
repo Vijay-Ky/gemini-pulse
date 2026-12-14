@@ -108,7 +108,7 @@
                                        VerticalAlignment="Bottom" Margin="4,0,0,1"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
-                        <Border Height="5" CornerRadius="2.5" Background="{DynamicResource TrackBrush}">
+                        <Border x:Name="FiveHourTrack" Height="5" CornerRadius="2.5" Background="{DynamicResource TrackBrush}">
                             <Border x:Name="FiveHourBar" HorizontalAlignment="Left" Height="5" CornerRadius="2.5"
                                     Width="0" Background="{DynamicResource AccentGreenBrush}" />
                         </Border>
@@ -133,7 +133,7 @@
                                        VerticalAlignment="Bottom" Margin="4,0,0,1"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
-                        <Border Height="5" CornerRadius="2.5" Background="{DynamicResource TrackBrush}">
+                        <Border x:Name="WeeklyTrack" Height="5" CornerRadius="2.5" Background="{DynamicResource TrackBrush}">
                             <Border x:Name="WeeklyBar" HorizontalAlignment="Left" Height="5" CornerRadius="2.5"
                                     Width="0" Background="{DynamicResource AccentGreenBrush}" />
                         </Border>
