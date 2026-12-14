@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace GeminiPulse.Core.Services;
@@ -13,6 +14,7 @@ public sealed class UpdateCheckResult
     public string? TagName { get; init; }
     public string? InstallerUrl { get; init; }
     public string? InstallerFileName { get; init; }
+    public string? ChecksumUrl { get; init; }
     public string? ReleaseUrl { get; init; }
     public string? ReleaseNotes { get; init; }
     public string? ErrorMessage { get; init; }
@@ -203,6 +205,7 @@ public sealed class UpdateService : IDisposable
 
             string? installerUrl = null;
             string? installerName = null;
+            string? checksumUrl = null;
 
             if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
             {
@@ -218,7 +221,10 @@ public sealed class UpdateService : IDisposable
                     {
                         installerName = name;
                         installerUrl = dl;
-                        break;
+                    }
+                    else if (string.Equals(name, "checksums.txt", StringComparison.OrdinalIgnoreCase))
+                    {
+                        checksumUrl = dl;
                     }
                 }
             }
@@ -232,6 +238,7 @@ public sealed class UpdateService : IDisposable
                 TagName = tagName,
                 InstallerUrl = installerUrl,
                 InstallerFileName = installerName,
+                ChecksumUrl = checksumUrl,
                 ReleaseUrl = releaseUrl,
                 ReleaseNotes = body
             };
@@ -286,9 +293,42 @@ public sealed class UpdateService : IDisposable
             }
         }
 
+        if (!string.IsNullOrWhiteSpace(update.ChecksumUrl))
+        {
+            var expectedHash = await FetchExpectedSha256Async(downloadClient, update.ChecksumUrl, fileName, ct);
+            if (!string.IsNullOrWhiteSpace(expectedHash))
+            {
+                await using var verifyStream = File.OpenRead(tempPath);
+                var actualBytes = await SHA256.HashDataAsync(verifyStream, ct);
+                var actualHash = Convert.ToHexString(actualBytes).ToLowerInvariant();
+                if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Delete(tempPath);
+                    throw new InvalidOperationException(
+                        $"Installer SHA-256 mismatch (expected {expectedHash}, got {actualHash}).");
+                }
+            }
+        }
+
         File.Move(tempPath, targetPath, overwrite: true);
         progress?.Report(1.0);
         return targetPath;
+    }
+
+    private static async Task<string?> FetchExpectedSha256Async(
+        HttpClient client,
+        string checksumUrl,
+        string fileName,
+        CancellationToken ct)
+    {
+        var text = await client.GetStringAsync(checksumUrl, ct);
+        foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2 && string.Equals(parts[1].TrimStart('*'), fileName, StringComparison.OrdinalIgnoreCase))
+                return parts[0].Trim();
+        }
+        return null;
     }
 
     public static bool LaunchSilentInstaller(string installerPath)

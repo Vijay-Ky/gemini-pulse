@@ -72,10 +72,13 @@
                         </Ellipse>
                         <StackPanel VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="✦" FontSize="14" Foreground="{DynamicResource AccentPurpleBrush}"
+                                <TextBlock x:Name="BrandIconText" Text="✦" FontSize="14" Foreground="{DynamicResource AccentPurpleBrush}"
                                            VerticalAlignment="Center" Margin="0,0,5,0" />
-                                <TextBlock Text="GEMINI" FontSize="13" FontWeight="Bold"
+                                <TextBlock x:Name="BrandTitleText" Text="GEMINI" FontSize="13" FontWeight="Bold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                <Button x:Name="GroupSwitchBtn" Content="⇄" ToolTip="Switch Quota Group (Gemini / Claude &amp; GPT)"
+                                        Style="{StaticResource IconBtn}" Width="20" Height="20" FontSize="11"
+                                        Margin="4,0,0,0" Visibility="Collapsed" Click="GroupSwitchBtn_Click" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2,0,0" VerticalAlignment="Center">
                                 <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource AccentGreenBrush}"
@@ -108,7 +111,8 @@
                                        VerticalAlignment="Bottom" Margin="4,0,0,1"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
-                        <Border x:Name="FiveHourTrack" Height="5" CornerRadius="2.5" Background="{DynamicResource TrackBrush}">
+                        <Border x:Name="FiveHourTrack" Height="5" CornerRadius="2.5" Background="{DynamicResource TrackBrush}"
+                                SizeChanged="Track_SizeChanged">
                             <Border x:Name="FiveHourBar" HorizontalAlignment="Left" Height="5" CornerRadius="2.5"
                                     Width="0" Background="{DynamicResource AccentGreenBrush}" />
                         </Border>
@@ -133,7 +137,8 @@
                                        VerticalAlignment="Bottom" Margin="4,0,0,1"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
-                        <Border x:Name="WeeklyTrack" Height="5" CornerRadius="2.5" Background="{DynamicResource TrackBrush}">
+                        <Border x:Name="WeeklyTrack" Height="5" CornerRadius="2.5" Background="{DynamicResource TrackBrush}"
+                                SizeChanged="Track_SizeChanged">
                             <Border x:Name="WeeklyBar" HorizontalAlignment="Left" Height="5" CornerRadius="2.5"
                                     Width="0" Background="{DynamicResource AccentGreenBrush}" />
                         </Border>

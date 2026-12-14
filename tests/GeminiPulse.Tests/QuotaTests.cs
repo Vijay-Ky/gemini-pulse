@@ -133,4 +133,50 @@ public sealed class QuotaTests
                 Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task QuotaSyncService_RetainsLastValidSnapshotAsStaleOnFailure()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "GeminiPulseSyncTests_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var settings = new SettingsService(tempDir);
+            settings.Current.HistoryEnabled = false;
+            var history = new HistoryService(tempDir);
+            var notif = new NotificationService();
+            var live = new StubQuotaProvider();
+            var demo = new DemoQuotaProvider();
+
+            using var sync = new QuotaSyncService(live, demo, settings, history, notif);
+
+            live.NextSnapshot = new QuotaSnapshot
+            {
+                ConnectionState = ConnectionState.Connected,
+                FiveHourBucket = new QuotaBucket { RemainingFraction = 0.75 }
+            };
+            await sync.RefreshAsync();
+            Assert.False(sync.LatestSnapshot!.IsStale);
+            Assert.Equal(75.0, sync.LatestSnapshot.FiveHourBucket!.RemainingPercentage, 2);
+
+            live.NextSnapshot = new QuotaSnapshot
+            {
+                ConnectionState = ConnectionState.Disconnected,
+                StatusMessage = "Antigravity closed"
+            };
+            await sync.RefreshAsync();
+            Assert.True(sync.LatestSnapshot!.IsStale);
+            Assert.Equal(75.0, sync.LatestSnapshot.FiveHourBucket!.RemainingPercentage, 2);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    private sealed class StubQuotaProvider : IQuotaProvider
+    {
+        public QuotaSnapshot NextSnapshot { get; set; } = new();
+        public Task<QuotaSnapshot> FetchQuotaAsync(CancellationToken ct = default) => Task.FromResult(NextSnapshot);
+    }
 }

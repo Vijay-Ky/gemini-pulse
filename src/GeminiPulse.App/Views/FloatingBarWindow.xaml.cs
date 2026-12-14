@@ -16,6 +16,7 @@ public partial class FloatingBarWindow : Window
     private readonly DispatcherTimer _countdownTimer;
     private QuotaSnapshot? _latestSnapshot;
     private DateTimeOffset _lastResetRefreshUtc = DateTimeOffset.MinValue;
+    private bool _showThirdPartyGroup;
 
     public event EventHandler? RefreshRequested;
     public event EventHandler? DetailsRequested;
@@ -170,8 +171,33 @@ public partial class FloatingBarWindow : Window
             CompactAvatarEllipse.Visibility = Visibility.Collapsed;
         }
 
+        // 5-Hour & Weekly buckets (Gemini primary or 3rd-party Claude/GPT when toggled)
+        var thirdPartyGroup = snapshot.Groups.FirstOrDefault(g => !g.IsGeminiGroup);
+        GroupSwitchBtn.Visibility = thirdPartyGroup is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (thirdPartyGroup is null)
+            _showThirdPartyGroup = false;
+
+        BrandTitleText.Text = _showThirdPartyGroup ? "CLAUDE/GPT" : "GEMINI";
+
+        QuotaBucket? fhBucket;
+        QuotaBucket? wkBucket;
+        if (_showThirdPartyGroup && thirdPartyGroup is not null)
+        {
+            fhBucket = thirdPartyGroup.Buckets.FirstOrDefault(b =>
+                b.Window.Contains("5h", StringComparison.OrdinalIgnoreCase) ||
+                b.DisplayName.Contains("Five Hour", StringComparison.OrdinalIgnoreCase));
+            wkBucket = thirdPartyGroup.Buckets.FirstOrDefault(b =>
+                b.Window.Contains("week", StringComparison.OrdinalIgnoreCase) ||
+                b.DisplayName.Contains("Weekly", StringComparison.OrdinalIgnoreCase));
+        }
+        else
+        {
+            fhBucket = snapshot.FiveHourBucket;
+            wkBucket = snapshot.WeeklyBucket;
+        }
+
         // 5-Hour
-        if (snapshot.FiveHourBucket is { } fh)
+        if (fhBucket is { } fh)
         {
             var rem = fh.RemainingPercentage;
             var used = fh.ConsumedPercentage;
@@ -200,7 +226,7 @@ public partial class FloatingBarWindow : Window
         }
 
         // Weekly
-        if (snapshot.WeeklyBucket is { } wk)
+        if (wkBucket is { } wk)
         {
             var rem = wk.RemainingPercentage;
             var used = wk.ConsumedPercentage;
@@ -293,6 +319,19 @@ public partial class FloatingBarWindow : Window
 
     private Brush GetBrush(string key) =>
         (Brush)FindResource(key);
+
+    private void Track_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_latestSnapshot is not null && e.WidthChanged)
+            RenderSnapshot(_latestSnapshot);
+    }
+
+    private void GroupSwitchBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _showThirdPartyGroup = !_showThirdPartyGroup;
+        if (_latestSnapshot is not null)
+            RenderSnapshot(_latestSnapshot);
+    }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

@@ -16,6 +16,10 @@ public sealed class UpdateServiceTests
             {
               "name": "GeminiPulse-Setup-1.2.0.exe",
               "browser_download_url": "https://github.com/Vijay-Ky/gemini-pulse/releases/download/v1.2.0/GeminiPulse-Setup-1.2.0.exe"
+            },
+            {
+              "name": "checksums.txt",
+              "browser_download_url": "https://github.com/Vijay-Ky/gemini-pulse/releases/download/v1.2.0/checksums.txt"
             }
           ]
         }
@@ -31,6 +35,7 @@ public sealed class UpdateServiceTests
         Assert.Equal("v1.2.0", result.TagName);
         Assert.Equal("GeminiPulse-Setup-1.2.0.exe", result.InstallerFileName);
         Assert.Contains("GeminiPulse-Setup-1.2.0.exe", result.InstallerUrl);
+        Assert.Contains("checksums.txt", result.ChecksumUrl);
     }
 
     [Fact]

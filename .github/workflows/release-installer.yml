@@ -60,18 +60,26 @@ jobs:
 
       - name: Build Windows Installer
         shell: pwsh
-        run: .\installer\build-installer.ps1 -Version "${{ steps.ver.outputs.version }}"
+        run: |
+          .\installer\build-installer.ps1 -Version "${{ steps.ver.outputs.version }}"
+          $exe = Get-Item dist/GeminiPulse-Setup-*.exe | Select-Object -First 1
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($exe.Name)" | Out-File -FilePath dist/checksums.txt -Encoding ascii -NoNewline
 
       - name: Upload Installer Artifact
         uses: actions/upload-artifact@v4
         with:
           name: GeminiPulse-Setup-${{ steps.ver.outputs.version }}
-          path: dist/GeminiPulse-Setup-*.exe
+          path: |
+            dist/GeminiPulse-Setup-*.exe
+            dist/checksums.txt
 
       - name: Publish to GitHub Release
         if: steps.ver.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
-          files: dist/GeminiPulse-Setup-*.exe
+          files: |
+            dist/GeminiPulse-Setup-*.exe
+            dist/checksums.txt
           generate_release_notes: true
