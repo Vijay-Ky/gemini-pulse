@@ -323,14 +323,14 @@ public partial class FloatingBarWindow : Window
     private void Track_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (_latestSnapshot is not null && e.WidthChanged)
-            RenderSnapshot(_latestSnapshot);
+            UpdateSnapshot(_latestSnapshot);
     }
 
     private void GroupSwitchBtn_Click(object sender, RoutedEventArgs e)
     {
         _showThirdPartyGroup = !_showThirdPartyGroup;
         if (_latestSnapshot is not null)
-            RenderSnapshot(_latestSnapshot);
+            UpdateSnapshot(_latestSnapshot);
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
