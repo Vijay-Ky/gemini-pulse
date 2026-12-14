@@ -177,6 +177,6 @@ public sealed class QuotaTests
     private sealed class StubQuotaProvider : IQuotaProvider
     {
         public QuotaSnapshot NextSnapshot { get; set; } = new();
-        public Task<QuotaSnapshot> FetchQuotaAsync(CancellationToken ct = default) => Task.FromResult(NextSnapshot);
+        public Task<QuotaSnapshot> GetQuotaAsync(CancellationToken ct = default) => Task.FromResult(NextSnapshot);
     }
 }
