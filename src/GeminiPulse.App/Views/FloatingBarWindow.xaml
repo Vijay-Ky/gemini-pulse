@@ -184,7 +184,10 @@
                 <Ellipse x:Name="CompactStatusDot" Width="6" Height="6" Fill="{DynamicResource AccentGreenBrush}"
                          VerticalAlignment="Center" Margin="0,0,4,0" />
                 <TextBlock x:Name="CompactStatusText" Text="LIVE" FontSize="10.5" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock x:Name="CompactBurnText" Text="" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentAmberBrush}" VerticalAlignment="Center" Margin="0,0,8,0"
+                           Visibility="Collapsed" />
                 <Button Content="▴" ToolTip="Expand" Style="{StaticResource IconBtn}" Click="ToggleCompactBtn_Click" />
                 <Button Content="—" ToolTip="Hide to Tray" Style="{StaticResource IconBtn}" Click="HideBtn_Click" />
             </StackPanel>

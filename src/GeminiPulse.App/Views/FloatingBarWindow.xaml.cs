@@ -16,7 +16,7 @@ public partial class FloatingBarWindow : Window
     private readonly DispatcherTimer _countdownTimer;
     private QuotaSnapshot? _latestSnapshot;
     private DateTimeOffset _lastResetRefreshUtc = DateTimeOffset.MinValue;
-    private bool _showThirdPartyGroup;
+    private double? _prevFiveHourRem;
 
     public event EventHandler? RefreshRequested;
     public event EventHandler? DetailsRequested;
@@ -171,33 +171,8 @@ public partial class FloatingBarWindow : Window
             CompactAvatarEllipse.Visibility = Visibility.Collapsed;
         }
 
-        // 5-Hour & Weekly buckets (Gemini primary or 3rd-party Claude/GPT when toggled)
-        var thirdPartyGroup = snapshot.Groups.FirstOrDefault(g => !g.IsGeminiGroup);
-        GroupSwitchBtn.Visibility = thirdPartyGroup is not null ? Visibility.Visible : Visibility.Collapsed;
-        if (thirdPartyGroup is null)
-            _showThirdPartyGroup = false;
-
-        BrandTitleText.Text = _showThirdPartyGroup ? "CLAUDE/GPT" : "GEMINI";
-
-        QuotaBucket? fhBucket;
-        QuotaBucket? wkBucket;
-        if (_showThirdPartyGroup && thirdPartyGroup is not null)
-        {
-            fhBucket = thirdPartyGroup.Buckets.FirstOrDefault(b =>
-                b.Window.Contains("5h", StringComparison.OrdinalIgnoreCase) ||
-                b.DisplayName.Contains("Five Hour", StringComparison.OrdinalIgnoreCase));
-            wkBucket = thirdPartyGroup.Buckets.FirstOrDefault(b =>
-                b.Window.Contains("week", StringComparison.OrdinalIgnoreCase) ||
-                b.DisplayName.Contains("Weekly", StringComparison.OrdinalIgnoreCase));
-        }
-        else
-        {
-            fhBucket = snapshot.FiveHourBucket;
-            wkBucket = snapshot.WeeklyBucket;
-        }
-
         // 5-Hour
-        if (fhBucket is { } fh)
+        if (snapshot.FiveHourBucket is { } fh)
         {
             var rem = fh.RemainingPercentage;
             var used = fh.ConsumedPercentage;
@@ -207,11 +182,23 @@ public partial class FloatingBarWindow : Window
             FiveHourRemainingText.Text = $"{rem:F0}% Remaining";
             FiveHourUsedText.Text = string.IsNullOrEmpty(fhPace) ? $" · {used:F0}% Used" : $" · {used:F0}% Used · {fhPace}";
             FiveHourResetText.Text = $"Resets in {fh.FormatCountdown(now)}";
-            UpdateBarWidth(FiveHourBar, FiveHourTrack, rem);
+            AnimateBarWidth(FiveHourBar, Math.Max(4, 151.0 * (rem / 100.0)));
             FiveHourBar.Background = brush;
 
             Compact5HText.Text = $"5H {rem:F0}%";
             Compact5HText.Foreground = brush;
+
+            if (_prevFiveHourRem is { } prev && prev > rem && (prev - rem) >= 0.05)
+            {
+                var delta = prev - rem;
+                CompactBurnText.Text = $"↓{delta:F1}%";
+                CompactBurnText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                CompactBurnText.Visibility = Visibility.Collapsed;
+            }
+            _prevFiveHourRem = rem;
             FiveHourCard.ToolTip = fh.ResetTimeUtc is not null
                 ? $"Resets at {fh.ResetTimeUtc.Value.ToLocalTime():MMM dd, HH:mm}\n{fh.Description}"
                 : fh.Description;
@@ -226,7 +213,7 @@ public partial class FloatingBarWindow : Window
         }
 
         // Weekly
-        if (wkBucket is { } wk)
+        if (snapshot.WeeklyBucket is { } wk)
         {
             var rem = wk.RemainingPercentage;
             var used = wk.ConsumedPercentage;
@@ -236,7 +223,7 @@ public partial class FloatingBarWindow : Window
             WeeklyRemainingText.Text = $"{rem:F0}% Remaining";
             WeeklyUsedText.Text = string.IsNullOrEmpty(wkPace) ? $" · {used:F0}% Used" : $" · {used:F0}% Used · {wkPace}";
             WeeklyResetText.Text = $"Resets in {wk.FormatCountdown(now)}";
-            UpdateBarWidth(WeeklyBar, WeeklyTrack, rem);
+            AnimateBarWidth(WeeklyBar, Math.Max(4, 151.0 * (rem / 100.0)));
             WeeklyBar.Background = brush;
 
             CompactWeeklyText.Text = $"WEEK {rem:F0}%";
@@ -258,15 +245,6 @@ public partial class FloatingBarWindow : Window
         LastUpdatedText.Text = snapshot.IsStale
             ? $"STALE · {localTime:HH:mm:ss}"
             : $"Updated {localTime:HH:mm:ss}";
-    }
-
-    private static void UpdateBarWidth(FrameworkElement bar, FrameworkElement track, double remainingPercent)
-    {
-        var trackWidth = track.ActualWidth > 0 ? track.ActualWidth : 151.0;
-        var targetWidth = remainingPercent <= 0
-            ? 0.0
-            : Math.Max(4.0, trackWidth * (Math.Clamp(remainingPercent, 0.0, 100.0) / 100.0));
-        AnimateBarWidth(bar, targetWidth);
     }
 
     private static void AnimateBarWidth(FrameworkElement bar, double targetWidth)
@@ -319,19 +297,6 @@ public partial class FloatingBarWindow : Window
 
     private Brush GetBrush(string key) =>
         (Brush)FindResource(key);
-
-    private void Track_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (_latestSnapshot is not null && e.WidthChanged)
-            UpdateSnapshot(_latestSnapshot);
-    }
-
-    private void GroupSwitchBtn_Click(object sender, RoutedEventArgs e)
-    {
-        _showThirdPartyGroup = !_showThirdPartyGroup;
-        if (_latestSnapshot is not null)
-            UpdateSnapshot(_latestSnapshot);
-    }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
