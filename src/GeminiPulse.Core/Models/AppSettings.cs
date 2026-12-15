@@ -20,6 +20,9 @@ public sealed class AppSettings
     public bool CompactMode { get; set; } = false;
     public bool ShowConsumedPercentage { get; set; } = true;
     public double WidgetScale { get; set; } = 1.0;
+    public bool AutoHideCycleEnabled { get; set; } = true;
+    public int VisibleDurationMinutes { get; set; } = 1;
+    public int HiddenDurationMinutes { get; set; } = 5;
 
     // Refresh
     public int RefreshIntervalSeconds { get; set; } = 60;

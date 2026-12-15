@@ -47,6 +47,13 @@
 
                     <CheckBox x:Name="ChkCompact" Content="Compact mode" Margin="0,6" />
                     <CheckBox x:Name="ChkShowUsed" Content="Show consumed percentage" Margin="0,6" />
+                    <CheckBox x:Name="ChkAutoHideCycle" Content="Auto-hide indicator bar on a cycle" Margin="0,6" />
+                    <StackPanel Orientation="Horizontal" Margin="18,4,0,6">
+                        <TextBlock Text="Show for (min):" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="TxtVisibleMinutes" Width="56" Margin="0,0,16,0" />
+                        <TextBlock Text="Hide for (min):" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="TxtHiddenMinutes" Width="56" />
+                    </StackPanel>
                 </StackPanel>
             </TabItem>
 

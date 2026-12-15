@@ -43,6 +43,9 @@ public partial class SettingsWindow : Window
         SldOpacity.Value = s.Opacity;
         ChkCompact.IsChecked = s.CompactMode;
         ChkShowUsed.IsChecked = s.ShowConsumedPercentage;
+        ChkAutoHideCycle.IsChecked = s.AutoHideCycleEnabled;
+        TxtVisibleMinutes.Text = s.VisibleDurationMinutes.ToString();
+        TxtHiddenMinutes.Text = s.HiddenDurationMinutes.ToString();
 
         TxtRefreshSec.Text = s.RefreshIntervalSeconds.ToString();
         ChkAutoReconnect.IsChecked = s.AutoReconnect;
@@ -76,6 +79,11 @@ public partial class SettingsWindow : Window
         s.Opacity = SldOpacity.Value;
         s.CompactMode = ChkCompact.IsChecked == true;
         s.ShowConsumedPercentage = ChkShowUsed.IsChecked == true;
+        s.AutoHideCycleEnabled = ChkAutoHideCycle.IsChecked == true;
+        if (int.TryParse(TxtVisibleMinutes.Text, out var visMin))
+            s.VisibleDurationMinutes = Math.Clamp(visMin, 1, 120);
+        if (int.TryParse(TxtHiddenMinutes.Text, out var hidMin))
+            s.HiddenDurationMinutes = Math.Clamp(hidMin, 1, 120);
 
         if (int.TryParse(TxtRefreshSec.Text, out var sec))
             s.RefreshIntervalSeconds = Math.Clamp(sec, 10, 3600);

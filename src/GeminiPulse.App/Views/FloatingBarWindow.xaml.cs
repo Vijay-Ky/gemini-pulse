@@ -14,9 +14,11 @@ public partial class FloatingBarWindow : Window
 {
     private readonly SettingsService _settingsService;
     private readonly DispatcherTimer _countdownTimer;
+    private readonly DispatcherTimer _visibilityCycleTimer;
     private QuotaSnapshot? _latestSnapshot;
     private DateTimeOffset _lastResetRefreshUtc = DateTimeOffset.MinValue;
     private double? _sessionStartFiveHourRem;
+    private bool _isCycleHidden;
 
     public event EventHandler? RefreshRequested;
     public event EventHandler? DetailsRequested;
@@ -30,6 +32,17 @@ public partial class FloatingBarWindow : Window
         _countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdownTimer.Tick += (_, _) => UpdateCountdowns();
         _countdownTimer.Start();
+        _visibilityCycleTimer = new DispatcherTimer();
+        _visibilityCycleTimer.Tick += (_, _) => OnVisibilityCycleTick();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible && _isCycleHidden && _settingsService.Current.AutoHideCycleEnabled)
+            {
+                _isCycleHidden = false;
+                _visibilityCycleTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(_settingsService.Current.VisibleDurationMinutes, 1, 120));
+                _visibilityCycleTimer.Start();
+            }
+        };
         Loaded += (_, _) => ApplySettings(_settingsService.Current);
     }
 
@@ -70,8 +83,53 @@ public partial class FloatingBarWindow : Window
         WeeklyUsedText.Visibility = settings.ShowConsumedPercentage ? Visibility.Visible : Visibility.Collapsed;
 
         ApplyPosition(settings);
+        ConfigureVisibilityCycle(settings);
         if (_latestSnapshot is not null)
             UpdateSnapshot(_latestSnapshot);
+    }
+
+    private void ConfigureVisibilityCycle(AppSettings settings)
+    {
+        _visibilityCycleTimer.Stop();
+        if (!settings.AutoHideCycleEnabled)
+        {
+            if (_isCycleHidden)
+            {
+                _isCycleHidden = false;
+                Show();
+            }
+            return;
+        }
+
+        _isCycleHidden = !IsVisible;
+        var minutes = _isCycleHidden
+            ? Math.Clamp(settings.HiddenDurationMinutes, 1, 120)
+            : Math.Clamp(settings.VisibleDurationMinutes, 1, 120);
+        _visibilityCycleTimer.Interval = TimeSpan.FromMinutes(minutes);
+        _visibilityCycleTimer.Start();
+    }
+
+    private void OnVisibilityCycleTick()
+    {
+        var settings = _settingsService.Current;
+        if (!settings.AutoHideCycleEnabled)
+        {
+            _visibilityCycleTimer.Stop();
+            return;
+        }
+
+        if (_isCycleHidden)
+        {
+            _isCycleHidden = false;
+            Show();
+            _visibilityCycleTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(settings.VisibleDurationMinutes, 1, 120));
+        }
+        else
+        {
+            _isCycleHidden = true;
+            Hide();
+            _visibilityCycleTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(settings.HiddenDurationMinutes, 1, 120));
+        }
     }
 
     private void ApplyPosition(AppSettings settings)
