@@ -268,13 +268,8 @@ public partial class FloatingBarWindow : Window
             AnimateBarWidth(FiveHourBar, Math.Max(4, 151.0 * (rem / 100.0)));
             FiveHourBar.Background = brush;
 
-            _sessionStartFiveHourRem ??= rem;
-            if (rem > _sessionStartFiveHourRem.Value + 5.0)
-                _sessionStartFiveHourRem = rem; // Reset baseline after quota reset
-
-            var sessionUsed = _sessionStartFiveHourRem.Value - rem;
-            Compact5HText.Text = sessionUsed >= 0.1
-                ? $"5H {rem:F0}% (-{sessionUsed:F1}%)"
+            Compact5HText.Text = fh.ResetTimeUtc is not null
+                ? $"5H {rem:F0}% ({fh.FormatCountdown(now)})"
                 : $"5H {rem:F0}%";
             Compact5HText.Foreground = brush;
             CompactBurnText.Visibility = Visibility.Collapsed;
