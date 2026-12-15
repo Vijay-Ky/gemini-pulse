@@ -88,6 +88,30 @@ public partial class FloatingBarWindow : Window
             UpdateSnapshot(_latestSnapshot);
     }
 
+    private void ApplyRandomNonIntrusivePosition()
+    {
+        var workArea = SystemParameters.WorkArea;
+        UpdateLayout();
+        var width = ActualWidth > 0 ? ActualWidth : Width;
+        var height = ActualHeight > 0 ? ActualHeight : Height;
+        const double margin = 12;
+
+        // Pick a random edge/corner slot along top or bottom so it stays out of the center workspace.
+        var slots = new (double left, double top)[]
+        {
+            (workArea.Left + margin, workArea.Top + 8),
+            (workArea.Left + (workArea.Width - width) / 2.0, workArea.Top + 8),
+            (workArea.Right - width - margin, workArea.Top + 8),
+            (workArea.Left + margin, workArea.Bottom - height - 8),
+            (workArea.Left + (workArea.Width - width) / 2.0, workArea.Bottom - height - 8),
+            (workArea.Right - width - margin, workArea.Bottom - height - 8),
+        };
+
+        var (left, top) = slots[Random.Shared.Next(slots.Length)];
+        Left = Math.Clamp(left, workArea.Left + 8, Math.Max(workArea.Left + 8, workArea.Right - width - 8));
+        Top = Math.Clamp(top, workArea.Top + 8, Math.Max(workArea.Top + 8, workArea.Bottom - height - 8));
+    }
+
     private void ConfigureVisibilityCycle(AppSettings settings)
     {
         _visibilityCycleTimer.Stop();
@@ -121,6 +145,7 @@ public partial class FloatingBarWindow : Window
         if (_isCycleHidden)
         {
             _isCycleHidden = false;
+            ApplyRandomNonIntrusivePosition();
             Show();
             _visibilityCycleTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(settings.VisibleDurationMinutes, 1, 120));
         }
